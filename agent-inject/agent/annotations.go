@@ -184,6 +184,10 @@ const (
 	// and gid) is set on the injected Vault Agent containers
 	AnnotationAgentSetSecurityContext = "vault.hashicorp.com/agent-set-security-context"
 
+	// AnnotationAgentAddCapabilities is a comma-separated list of Linux capabilities
+	// to add to the injected Vault Agent containers (e.g. "IPC_LOCK").
+	AnnotationAgentAddCapabilities = "vault.hashicorp.com/agent-add-capabilities"
+
 	// AnnotationAgentServiceAccountTokenVolumeName is the optional name of a volume containing a
 	// service account token
 	AnnotationAgentServiceAccountTokenVolumeName = "vault.hashicorp.com/agent-service-account-token-volume-name"
@@ -490,6 +494,10 @@ func Init(pod *corev1.Pod, cfg AgentConfig) error {
 
 	if _, securityContextIsSet = pod.ObjectMeta.Annotations[AnnotationAgentSetSecurityContext]; !securityContextIsSet {
 		pod.ObjectMeta.Annotations[AnnotationAgentSetSecurityContext] = strconv.FormatBool(cfg.SetSecurityContext)
+	}
+
+	if _, ok := pod.ObjectMeta.Annotations[AnnotationAgentAddCapabilities]; !ok {
+		pod.ObjectMeta.Annotations[AnnotationAgentAddCapabilities] = DefaultAgentAddCapabilities
 	}
 
 	if _, runAsUserIsSet = pod.ObjectMeta.Annotations[AnnotationAgentRunAsUser]; !runAsUserIsSet {
@@ -842,6 +850,22 @@ func (a *Agent) setSecurityContext() (bool, error) {
 	}
 
 	return parseutil.ParseBool(raw)
+}
+
+func (a *Agent) addCapabilities() []string {
+	raw, ok := a.Annotations[AnnotationAgentAddCapabilities]
+	if !ok || raw == "" {
+		return nil
+	}
+
+	var caps []string
+	for _, cap := range strings.Split(raw, ",") {
+		cap = strings.TrimSpace(cap)
+		if cap != "" {
+			caps = append(caps, cap)
+		}
+	}
+	return caps
 }
 
 func (a *Agent) cacheEnable() (bool, error) {

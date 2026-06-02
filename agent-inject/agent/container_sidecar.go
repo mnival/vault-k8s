@@ -233,14 +233,20 @@ func (a *Agent) securityContext() *corev1.SecurityContext {
 	if a.RunAsUser == 0 || a.RunAsGroup == 0 {
 		runAsNonRoot = false
 	}
+
+	capabilities := &corev1.Capabilities{
+		Drop: []corev1.Capability{DefaultAgentDropCapabilities},
+	}
+	for _, cap := range a.AddCapabilities {
+		capabilities.Add = append(capabilities.Add, corev1.Capability(cap))
+	}
+
 	return &corev1.SecurityContext{
-		RunAsUser:              pointerutil.Int64Ptr(a.RunAsUser),
-		RunAsGroup:             pointerutil.Int64Ptr(a.RunAsGroup),
-		RunAsNonRoot:           pointerutil.BoolPtr(runAsNonRoot),
-		ReadOnlyRootFilesystem: pointerutil.BoolPtr(DefaultAgentReadOnlyRoot),
-		Capabilities: &corev1.Capabilities{
-			Drop: []corev1.Capability{DefaultAgentDropCapabilities},
-		},
+		RunAsUser:                pointerutil.Int64Ptr(a.RunAsUser),
+		RunAsGroup:               pointerutil.Int64Ptr(a.RunAsGroup),
+		RunAsNonRoot:             pointerutil.BoolPtr(runAsNonRoot),
+		ReadOnlyRootFilesystem:   pointerutil.BoolPtr(DefaultAgentReadOnlyRoot),
+		Capabilities:             capabilities,
 		AllowPrivilegeEscalation: pointerutil.BoolPtr(DefaultAgentAllowPrivilegeEscalation),
 	}
 }

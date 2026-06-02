@@ -1123,6 +1123,60 @@ func TestContainerSidecarSecurityContext(t *testing.T) {
 				AllowPrivilegeEscalation: pointerutil.BoolPtr(DefaultAgentAllowPrivilegeEscalation),
 			},
 		},
+		{
+			name: "Add single capability via annotation",
+			startup: startupOptions{
+				runAsUser:                DefaultAgentRunAsUser,
+				runAsGroup:               DefaultAgentRunAsGroup,
+				runAsSameUser:            DefaultAgentRunAsSameUser,
+				setSecurityContext:       DefaultAgentSetSecurityContext,
+				readOnlyRoot:             DefaultAgentReadOnlyRoot,
+				allowPrivilegeEscalation: DefaultAgentAllowPrivilegeEscalation,
+				capabilities:             []string{DefaultAgentDropCapabilities},
+			},
+			annotations: map[string]string{
+				AnnotationAgentAddCapabilities: "IPC_LOCK",
+			},
+			appSCC: nil,
+			expectedSecurityContext: &corev1.SecurityContext{
+				RunAsUser:              pointerutil.Int64Ptr(DefaultAgentRunAsUser),
+				RunAsGroup:             pointerutil.Int64Ptr(DefaultAgentRunAsGroup),
+				RunAsNonRoot:           pointerutil.BoolPtr(true),
+				ReadOnlyRootFilesystem: pointerutil.BoolPtr(DefaultAgentReadOnlyRoot),
+				Capabilities: &corev1.Capabilities{
+					Drop: []corev1.Capability{DefaultAgentDropCapabilities},
+					Add:  []corev1.Capability{"IPC_LOCK"},
+				},
+				AllowPrivilegeEscalation: pointerutil.BoolPtr(DefaultAgentAllowPrivilegeEscalation),
+			},
+		},
+		{
+			name: "Add multiple capabilities via annotation",
+			startup: startupOptions{
+				runAsUser:                DefaultAgentRunAsUser,
+				runAsGroup:               DefaultAgentRunAsGroup,
+				runAsSameUser:            DefaultAgentRunAsSameUser,
+				setSecurityContext:       DefaultAgentSetSecurityContext,
+				readOnlyRoot:             DefaultAgentReadOnlyRoot,
+				allowPrivilegeEscalation: DefaultAgentAllowPrivilegeEscalation,
+				capabilities:             []string{DefaultAgentDropCapabilities},
+			},
+			annotations: map[string]string{
+				AnnotationAgentAddCapabilities: "IPC_LOCK,NET_BIND_SERVICE",
+			},
+			appSCC: nil,
+			expectedSecurityContext: &corev1.SecurityContext{
+				RunAsUser:              pointerutil.Int64Ptr(DefaultAgentRunAsUser),
+				RunAsGroup:             pointerutil.Int64Ptr(DefaultAgentRunAsGroup),
+				RunAsNonRoot:           pointerutil.BoolPtr(true),
+				ReadOnlyRootFilesystem: pointerutil.BoolPtr(DefaultAgentReadOnlyRoot),
+				Capabilities: &corev1.Capabilities{
+					Drop: []corev1.Capability{DefaultAgentDropCapabilities},
+					Add:  []corev1.Capability{"IPC_LOCK", "NET_BIND_SERVICE"},
+				},
+				AllowPrivilegeEscalation: pointerutil.BoolPtr(DefaultAgentAllowPrivilegeEscalation),
+			},
+		},
 	}
 
 	for _, tt := range tests {

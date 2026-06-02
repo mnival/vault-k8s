@@ -25,6 +25,7 @@ const (
 	DefaultAgentRunAsSameUser               = false
 	DefaultAgentAllowPrivilegeEscalation    = false
 	DefaultAgentDropCapabilities            = "ALL"
+	DefaultAgentAddCapabilities             = ""
 	DefaultAgentSetSecurityContext          = true
 	DefaultAgentReadOnlyRoot                = true
 	DefaultAgentCacheEnable                 = "false"
@@ -147,6 +148,10 @@ type Agent struct {
 	// SetSecurityContext controls whether the injected containers have a
 	// SecurityContext set.
 	SetSecurityContext bool
+
+	// AddCapabilities is the list of capabilities to add to the injected
+	// Vault Agent containers.
+	AddCapabilities []string
 
 	// ExtraSecret is the Kubernetes secret to mount as a volume in the Vault agent container
 	// which can be referenced by the Agent config for secrets. Mounted at /vault/custom/
@@ -489,6 +494,8 @@ func New(pod *corev1.Pod) (*Agent, error) {
 	if err != nil {
 		return agent, err
 	}
+
+	agent.AddCapabilities = agent.addCapabilities()
 
 	agentCacheEnable, err := agent.cacheEnable()
 	if err != nil {
